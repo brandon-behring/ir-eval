@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # Metric Definitions
 
 ## Ranking Metrics

@@ -104,7 +104,6 @@ napoleon_preprocess_types = True
 # -- Options for HTML output -------------------------------------------------
 html_theme = "furo"
 html_title = "ir-eval"
-html_static_path = ["_static"]
 
 # Furo theme options
 html_theme_options = {
@@ -119,7 +118,7 @@ html_theme_options = {
     "sidebar_hide_name": False,
     "navigation_with_keys": True,
     "top_of_page_button": "edit",
-    "source_repository": "https://github.com/brandon-behring/llm-eval",
+    "source_repository": "https://github.com/brandon-behring/ir-eval",
     "source_branch": "main",
     "source_directory": "docs/",
 }

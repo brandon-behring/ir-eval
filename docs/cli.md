@@ -106,7 +106,7 @@ ir-eval drift GOLDEN_SET [OPTIONS]
 | `--adapter` | STR | required | Adapter name |
 | `--top-k` | INT | 10 | Results per query |
 | `--exit-code` | BOOL | false | Exit 1 on CRITICAL drift |
-| `--ci` | BOOL | false | Show confidence intervals |
+| `--ci` | BOOL | false | Accepted but has no effect. Use `--format json` for intervals. |
 | `--format` | STR | console | Output format |
 | `--store-dir` | PATH | `.ir-eval/baselines` | Baseline storage |
 
@@ -120,7 +120,7 @@ ir-eval validate GOLDEN_SET
 
 ### `history` — Baseline history
 
-Show baseline change history for a golden set.
+Show the currently stored baseline for a golden set. Setting another baseline replaces the previous one.
 
 ```bash
 ir-eval history GOLDEN_SET_NAME [OPTIONS]

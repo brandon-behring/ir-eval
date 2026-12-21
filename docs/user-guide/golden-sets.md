@@ -4,7 +4,7 @@ Golden sets are the foundation of ir-eval's evaluation approach. They define que
 
 ## Why Golden Sets?
 
-Unlike LLM-as-judge approaches (RAGAS, DeepEval), golden sets provide:
+Golden sets provide the following benefits.
 
 - **Deterministic results** — Same input always produces same output
 - **Cheap to run** — No API calls during evaluation
@@ -85,8 +85,8 @@ This checks:
 
 ## Example
 
-The `examples/` directory contains golden sets for the research-kb system:
+The repository includes three golden sets in `tests/fixtures/`.
 
-- `golden_small.json` — 5 queries for quick testing
+- `golden_small.json` — 10 queries for quick testing
 - `golden_research_kb.json` — 47 queries across causal inference domains
 - `golden_research_kb_full.json` — 177 queries (comprehensive)

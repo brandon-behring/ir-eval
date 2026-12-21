@@ -4,7 +4,8 @@ Provides configurable alert handling:
     - StdoutAlert: Print severity-colored messages
     - ExitCodeAlert: Exit with code 1 on CRITICAL (for CI)
 
-Usage:
+Usage::
+
     alerts = [StdoutAlert(), ExitCodeAlert()]
     for alert in alerts:
         alert.process(drift_results)

@@ -8,11 +8,11 @@ Evaluate from pre-computed JSON results. This is the primary path — it's deter
 
 ### Prepare Results
 
-Export your retrieval results as JSON:
+Save the golden set from {doc}`../getting-started` as `golden.json` and the matching results below as `results.json`.
 
 ```json
 {
-  "adapter_name": "my-system",
+  "name": "my-system",
   "results": [
     {
       "query": "What is causal inference?",
@@ -20,6 +20,10 @@ Export your retrieval results as JSON:
         {"id": "doc_001", "rank": 1, "score": 0.95},
         {"id": "doc_042", "rank": 2, "score": 0.87}
       ]
+    },
+    {
+      "query": "Explain the backdoor criterion",
+      "retrieved": [{"id": "doc_015", "rank": 1, "score": 0.91}]
     }
   ]
 }
@@ -30,10 +34,13 @@ Export your retrieval results as JSON:
 **Python API:**
 
 ```python
-from ir_eval import GoldenSet, ResultSet, evaluate_from_results
+from pathlib import Path
 
-golden = GoldenSet.from_file("golden.json")
-results = ResultSet.from_file("results.json")
+from ir_eval import GoldenSet, ResultSet
+from ir_eval.runner import evaluate_from_results
+
+golden = GoldenSet.from_file(Path("golden.json"))
+results = ResultSet.from_json(Path("results.json"))
 run = evaluate_from_results(golden, results, top_k=10)
 
 # Access metrics
@@ -53,9 +60,13 @@ ir-eval evaluate results.json --golden golden.json --format console
 Evaluate against a running retrieval system via the `RetrievalAdapter` protocol.
 
 ```python
-from ir_eval import GoldenSet, run_evaluation
+from pathlib import Path
 
-golden = GoldenSet.from_file("golden.json")
+from ir_eval import GoldenSet
+from ir_eval.runner import run_evaluation
+from my_adapter import MyAdapter  # your implementation
+
+golden = GoldenSet.from_file(Path("golden.json"))
 adapter = MyAdapter()  # implements RetrievalAdapter
 run = run_evaluation(golden, adapter, top_k=10)
 ```
@@ -107,4 +118,4 @@ Each `QueryResult` in the run contains:
 | `average_precision` | Area under precision-recall curve |
 | `latency_ms` | Query latency (adapter path only) |
 
-Storing per-query metrics is a key design decision — it enables paired statistical tests that are far more powerful than comparing aggregate numbers.
+Storing per-query metrics lets the detector compare the same queries across runs.

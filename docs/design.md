@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # Architecture & Design Decisions
 
 ## Core Architecture
@@ -17,9 +21,7 @@ Golden Set ─→ Adapter Protocol ─→ Runner ─→ EvalRun
 
 **Decision**: Evaluate against human-curated golden sets with known relevant documents.
 
-**Rationale**: Deterministic, reproducible, cheap to run. LLM-as-judge (RAGAS-style)
-introduces non-determinism, is expensive at scale, and conflates evaluator quality
-with system quality.
+**Rationale**: Scoring saved document IDs against a fixed golden set is reproducible and requires no model calls.
 
 **Tradeoff**: Requires upfront effort to build golden sets. Worth it for systems
 where regression detection matters.
@@ -80,20 +82,7 @@ complexity. `pyproject.toml` is the single source of truth.
 
 ## Severity Classification
 
-Drift severity is a 2D classification based on:
-1. **Magnitude**: How much did the metric change?
-2. **Significance**: Is the change statistically significant?
-
-| Magnitude | p < 0.05 | p < 0.10 | p >= 0.10 |
-|-----------|----------|----------|-----------|
-| > 10% drop | CRITICAL | CRITICAL | WARNING |
-| > 5% drop | WARNING | WARNING | INFO |
-| <= 5% drop | INFO | INFO | INFO |
-| Any increase | INFO | INFO | INFO |
-
-This avoids two failure modes:
-- Flagging tiny but statistically significant changes (noise)
-- Flagging large changes from random variation (insufficient evidence)
+See the [drift detection guide](user-guide/drift-detection.md) for the magnitude and significance thresholds.
 
 ## Extension Points
 

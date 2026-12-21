@@ -5,44 +5,58 @@
 
 Statistical retrieval evaluation framework with golden-set metrics and drift detection.
 
-> **ranx** is for papers. **ir-eval** is for CI/CD pipelines.
-
-RAG regressions are easy to miss. ir-eval puts statistical gates in your CI — paired tests and bootstrap confidence intervals, not LLM-as-judge.
+Score saved search results against known relevant document IDs. When you change your retriever, compare runs on the same queries and flag regressions in CI.
 
 ## Why ir-eval?
 
-*(comparison as of 2026-08; competitor capabilities move — verify before relying on a row)*
+This comparison covers built-in retrieval features of the open-source packages checked on 2026-12-20. “Not found” means we found no documented built-in for that task in the indicated release. Custom extensions and hosted services are outside the comparison.
 
-| Feature | ir-eval | RAGAS | DeepEval | ranx |
-|---------|---------|-------|----------|------|
-| Deterministic (no LLM-as-judge) | Yes | No | No | Yes |
-| Results-first (no infra needed) | Yes | No | No | Yes |
-| Paired statistical tests | Yes | No | No | No |
-| Bootstrap confidence intervals | Yes | No | No | No |
-| Drift detection with severity | Yes | No | Partial | No |
-| CI/CD exit codes | Yes | No | Partial | No |
-| Zero torch/sklearn dependency | Yes | No | No | No |
+| Retrieval task | [ir-eval 0.1.0](pyproject.toml) | [Ragas 0.4.4](https://pypi.org/project/ragas/0.4.4/) | [DeepEval 4.3.7](https://pypi.org/project/deepeval/4.3.7/) | [ranx 0.3.21](https://pypi.org/project/ranx/0.3.21/) |
+|---|---|---|---|---|
+| Score retrieved IDs without an LLM | Yes | [ID-based precision](https://github.com/vibrantlabsai/ragas/blob/v0.4.4/src/ragas/metrics/_context_precision.py) | [Contextual precision](https://deepeval.com/docs/metrics-contextual-precision) uses an LLM | Yes |
+| Evaluate saved results without rerunning retrieval | [Results JSON](src/ir_eval/runner.py) | ID lists | [Prefilled test cases](https://deepeval.com/docs/evaluation-test-cases) | [Qrels and Run](https://github.com/AmenRa/ranx) |
+| Paired statistical tests on query scores | [Permutation and McNemar](src/ir_eval/drift/detector.py) | Not found | Not found | [Paired t-test and Fisher randomization](https://github.com/AmenRa/ranx#statistical-tests) |
+| Bootstrap confidence intervals | [MRR and NDCG changes](src/ir_eval/metrics/confidence.py) | Not found | Not found | Not found |
+| Regression severity | Info, warning, critical | [Baseline pass/fail](https://github.com/vibrantlabsai/ragas/blob/v0.4.4/src/ragas/cli.py) | [Metric pass/fail thresholds](https://deepeval.com/docs/metrics-introduction) | Not found |
+| Nonzero CLI exit on a failed quality check | [`drift --exit-code`](src/ir_eval/cli/main.py) | Not found | [`deepeval test run`](https://deepeval.com/docs/faq) | Not found |
+| Direct base dependency on torch or scikit-learn | No | No | No | No |
 
-## Quick Start — Results-First (Primary Path)
+The dependency row uses package metadata and excludes optional extras and transitive dependencies.
 
-Export your retrieval system's results to JSON, then evaluate:
+## Installation
+
+Use Python 3.11 or newer and Git in a fresh virtual environment. Install from Git while the PyPI release is pending.
 
 ```bash
-# 1. Validate your golden set
-ir-eval validate golden.json
-
-# 2. Evaluate pre-computed results
-ir-eval evaluate results.json --golden golden.json
-
-# 3. Set baseline
-ir-eval baseline set run_output.json --notes "v1.0"
-
-# 4. Detect drift in CI
-ir-eval evaluate new_results.json --golden golden.json --output new_run.json
-ir-eval drift golden.json --adapter my-adapter --exit-code
+pip install git+https://github.com/brandon-behring/ir-eval.git
 ```
 
-**results.json** format:
+For optional SciPy support in Fisher's exact test, use this command instead.
+
+```bash
+pip install "ir-eval[scipy] @ git+https://github.com/brandon-behring/ir-eval.git"
+```
+
+## Quick Start — Saved Results
+
+The sample files live in the repository. Clone it once, then run the examples from its root.
+
+```bash
+git clone https://github.com/brandon-behring/ir-eval.git
+cd ir-eval
+```
+
+```bash
+ir-eval validate tests/fixtures/golden_small.json
+ir-eval evaluate examples/sample_results.json --golden tests/fixtures/golden_small.json --output run.json
+ir-eval baseline set run.json --notes "sample"
+ir-eval baseline show small-test-set
+```
+
+The ten queries give an MRR of 0.833 and a hit rate of 100% at k = 10.
+The last two commands save and display a local baseline for `small-test-set`.
+
+For your own data, match each query to its golden set entry. Here is a sample `results.json`.
 
 ```json
 {
@@ -61,14 +75,17 @@ ir-eval drift golden.json --adapter my-adapter --exit-code
 
 ## Quick Start — Adapter (Live Evaluation)
 
-For live evaluation against a running retrieval system:
+For a runnable offline adapter demo, use `python examples/quickstart.py`. To adapt the template below, provide your own `golden.json` and `my_search` function.
 
 ```python
+from pathlib import Path
+
 from ir_eval import GoldenSet, RetrievedItem
 from ir_eval.runner import run_evaluation
 
 # 1. Load your golden set
-golden = GoldenSet.from_json("golden.json")
+golden = GoldenSet.from_file(Path("golden.json"))
+
 
 # 2. Implement the adapter protocol (2 methods)
 class MyAdapter:
@@ -78,23 +95,14 @@ class MyAdapter:
 
     def retrieve(self, query: str, top_k: int = 10) -> list[RetrievedItem]:
         results = my_search(query, limit=top_k)
-        return [RetrievedItem(id=r.id, rank=i+1, score=r.score)
-                for i, r in enumerate(results)]
+        return [RetrievedItem(id=r.id, rank=i + 1, score=r.score) for i, r in enumerate(results)]
+
 
 # 3. Run evaluation
 run = run_evaluation(golden, MyAdapter(), top_k=10)
 print(f"Hit Rate: {run.metrics['hit_rate']:.1%}")
 print(f"MRR:      {run.metrics['mrr']:.3f}")
 print(f"NDCG@k:   {run.metrics['ndcg_at_k']:.3f}")
-```
-
-## Installation
-
-```bash
-pip install git+https://github.com/brandon-behring/ir-eval.git  # PyPI release pending
-
-# With optional scipy (faster Fisher exact test)
-pip install "ir-eval[scipy] @ git+https://github.com/brandon-behring/ir-eval.git"  # PyPI release pending
 ```
 
 ## Metrics
@@ -114,25 +122,13 @@ pip install "ir-eval[scipy] @ git+https://github.com/brandon-behring/ir-eval.git
 
 ### Drift Detection
 - Compares current run against a stored baseline
-- 2D severity classification (magnitude x statistical significance):
-  - **INFO**: No significant change
-  - **WARNING**: >5% drop AND p < 0.10
-  - **CRITICAL**: >10% drop AND p < 0.05
+- **CRITICAL** for a drop greater than 10% with p < 0.05
+- **WARNING** for other drops greater than 5% with p < 0.10
+- **INFO** otherwise when a p-value is available
 
 ## For Statisticians
 
-The key design choice: **per-query metric storage enables paired tests**.
-
-Most evaluation frameworks store only aggregate metrics, forcing unpaired tests
-(chi-squared, two-sample z-test) that are far less powerful. By storing per-query
-results, ir-eval enables:
-
-1. **Paired permutation test** for continuous metrics (MRR, NDCG) — no
-   distributional assumptions, exact p-values
-2. **McNemar's test** for hit rate — proper test for paired binary outcomes
-3. **Bootstrap CI** — works for any metric without normality assumption
-4. **Fisher's exact test** — chosen over chi-squared because golden sets
-   are typically 20-100 queries, where chi-squared expected cell counts < 5
+The detector pairs results by query text. For MRR and NDCG it estimates two-sided p-values by randomly swapping system labels within pairs, assuming exchangeability under the null. It bootstraps the paired differences for confidence intervals. For hit rate it uses McNemar's test. Fisher's exact test is available separately.
 
 ## Architecture
 
@@ -151,17 +147,14 @@ See [docs/design.md](docs/design.md) for details.
 
 ## CI Integration
 
-```yaml
-# .github/workflows/eval.yml
-- name: Evaluate retrieval quality
-  run: ir-eval evaluate results.json --golden golden.json --output run.json
+The `drift` command runs a registered adapter against a stored baseline for the same golden set. Install your adapter and restore the baseline in CI before this step.
 
+```yaml
 - name: Check for drift
   run: ir-eval drift golden.json --adapter my-adapter --exit-code
 ```
 
-The `--exit-code` flag exits 1 on CRITICAL drift, failing your CI pipeline
-when retrieval quality regresses significantly.
+With `--exit-code`, critical drift exits 1. A missing baseline or adapter also fails the command. Ensure the runs share query text, since an empty comparison can exit 0.
 
 ## CLI Reference
 
@@ -173,7 +166,7 @@ ir-eval compare run_a.json run_b.json                 # Compare two runs side-by
 ir-eval drift golden.json --adapter name --exit-code  # Detect regression from baseline
 ir-eval baseline set run.json --notes "v1.0"          # Set baseline for drift detection
 ir-eval baseline show golden-set-name                 # Show current baseline
-ir-eval history golden-set-name                       # Show baseline history
+ir-eval history golden-set-name                       # Show current baseline metadata
 ```
 
 ## Ecosystem
