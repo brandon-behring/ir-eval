@@ -27,7 +27,7 @@ Paired permutation tests and McNemar’s test flag regressions by size and stati
 :link: metrics-reference
 :link-type: doc
 
-MRR, NDCG@k, hit rate, precision@k and MAP. Drift reports include bootstrap intervals for changes in MRR and NDCG.
+MRR, NDCG@k, hit rate, precision@k and MAP. JSON drift reports include bootstrap intervals for changes in MRR and NDCG.
 :::
 
 :::{grid-item-card} CLI + Python API

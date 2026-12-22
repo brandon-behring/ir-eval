@@ -67,7 +67,7 @@ MRR=$(ir-eval evaluate results.json --golden golden.json --format json | jq '.me
 ir-eval evaluate results.json --golden golden.json --format markdown
 ```
 
-Produces tables suitable for GitHub PR comments with metric summaries and per-difficulty breakdowns.
+Produces a table of the metrics and a list of the missed queries, suitable for GitHub PR comments.
 
 ## Exit Codes
 
@@ -78,7 +78,7 @@ Produces tables suitable for GitHub PR comments with metric summaries and per-di
 
 ## Baseline Management in CI
 
-Use a reviewed run to set the baseline and restore the resulting `.ir-eval/baselines/` directory on each CI run. Inspect the files before sharing them because they can contain queries and retrieved content.
+Use a reviewed run to set the baseline and restore the resulting `.ir-eval/baselines/` directory on each CI run: commit it if it holds nothing private, or keep it in the CI cache. Inspect the files first because they can contain queries and retrieved content.
 
 ```bash
 ir-eval evaluate results.json --golden golden.json --output run.json

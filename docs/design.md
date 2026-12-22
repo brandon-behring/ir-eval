@@ -34,13 +34,15 @@ where regression detection matters.
 same 47 queries with a paired test is far more powerful than comparing two
 aggregate numbers.
 
-### Fisher exact over chi-squared
+### McNemar over Fisher exact and chi-squared
 
-**Decision**: Use Fisher's exact test for hit rate comparison.
+**Decision**: Use McNemar's test for hit rate comparison.
 
-**Rationale**: Golden sets are typically 20-100 queries. At n=47, chi-squared
-expected cell counts can fall below 5, making the approximation unreliable.
-Fisher's exact test is... exact.
+**Rationale**: Both runs answer the same queries, so the hits and misses are paired.
+Fisher's exact test and chi-squared assume independent samples. Golden sets are
+typically 20-100 queries, so the test uses the exact binomial form, not the
+chi-squared approximation. Fisher's exact test is available separately for
+independent samples.
 
 ### Permutation test over t-test
 

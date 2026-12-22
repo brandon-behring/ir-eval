@@ -77,8 +77,8 @@ ir-eval validate golden.json
 ```
 
 This checks:
-- JSON schema conformance
-- Unique query texts
+- Required fields are present
+- Non-empty query texts
 - Non-empty relevant_ids
 - Valid difficulty values
 - Difficulty distribution summary

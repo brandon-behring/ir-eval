@@ -13,8 +13,8 @@ This comparison covers built-in retrieval features of the open-source packages c
 
 | Retrieval task | [ir-eval 0.1.0](pyproject.toml) | [Ragas 0.4.4](https://pypi.org/project/ragas/0.4.4/) | [DeepEval 4.3.7](https://pypi.org/project/deepeval/4.3.7/) | [ranx 0.3.21](https://pypi.org/project/ranx/0.3.21/) |
 |---|---|---|---|---|
-| Score retrieved IDs without an LLM | Yes | [ID-based precision](https://github.com/vibrantlabsai/ragas/blob/v0.4.4/src/ragas/metrics/_context_precision.py) | [Contextual precision](https://deepeval.com/docs/metrics-contextual-precision) uses an LLM | Yes |
-| Evaluate saved results without rerunning retrieval | [Results JSON](src/ir_eval/runner.py) | ID lists | [Prefilled test cases](https://deepeval.com/docs/evaluation-test-cases) | [Qrels and Run](https://github.com/AmenRa/ranx) |
+| Score retrieved IDs without an LLM | Yes | ID-based [precision](https://github.com/vibrantlabsai/ragas/blob/v0.4.4/src/ragas/metrics/_context_precision.py) and [recall](https://github.com/vibrantlabsai/ragas/blob/v0.4.4/src/ragas/metrics/_context_recall.py) | Not found. [Contextual precision](https://deepeval.com/docs/metrics-contextual-precision) judges text, by default with an LLM | Yes |
+| Evaluate saved results without rerunning retrieval | [Results JSON](src/ir_eval/runner.py) | Saved samples with IDs or texts | [Prefilled test cases](https://deepeval.com/docs/evaluation-test-cases) | [Qrels and Run](https://github.com/AmenRa/ranx) |
 | Paired statistical tests on query scores | [Permutation and McNemar](src/ir_eval/drift/detector.py) | Not found | Not found | [Paired t-test and Fisher randomization](https://github.com/AmenRa/ranx#statistical-tests) |
 | Bootstrap confidence intervals | [MRR and NDCG changes](src/ir_eval/metrics/confidence.py) | Not found | Not found | Not found |
 | Regression severity | Info, warning, critical | [Baseline pass/fail](https://github.com/vibrantlabsai/ragas/blob/v0.4.4/src/ragas/cli.py) | [Metric pass/fail thresholds](https://deepeval.com/docs/metrics-introduction) | Not found |
