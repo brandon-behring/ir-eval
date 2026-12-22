@@ -78,7 +78,7 @@ Produces a table of the metrics and a list of the missed queries, suitable for G
 
 ## Baseline Management in CI
 
-Use a reviewed run to set the baseline and restore the resulting `.ir-eval/baselines/` directory on each CI run: commit it if it holds nothing private, or keep it in the CI cache. Inspect the files first because they can contain queries and retrieved content.
+Use a reviewed run to set the baseline and restore the resulting `.ir-eval/baselines/` directory on each CI run. The files can contain queries and retrieved content, so inspect them first: commit or cache them only if they hold nothing private, because a pull request can read the cache of its base branch. Otherwise fetch them from private storage.
 
 ```bash
 ir-eval evaluate results.json --golden golden.json --output run.json
