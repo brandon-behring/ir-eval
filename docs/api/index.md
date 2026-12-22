@@ -14,20 +14,24 @@ Complete Python API reference for ir-eval, auto-generated from docstrings.
 
 ## Public API
 
-The top-level `ir_eval` package exports these types and functions:
+Import types from `ir_eval` and evaluation functions from `ir_eval.runner`.
 
 ```python
 from ir_eval import (
     # Data types
-    GoldenSet, GoldenQuery, Difficulty,
-    EvalRun, QueryResult,
-    ResultSet, ResultEntry,
+    GoldenSet,
+    GoldenQuery,
+    Difficulty,
+    EvalRun,
+    QueryResult,
+    ResultSet,
+    ResultEntry,
     RetrievedItem,
-    Baseline, DriftResult, DriftSeverity,
+    Baseline,
+    DriftResult,
+    DriftSeverity,
     # Protocol
     RetrievalAdapter,
-    # Functions
-    run_evaluation,
-    evaluate_from_results,
 )
+from ir_eval.runner import evaluate_from_results, run_evaluation
 ```

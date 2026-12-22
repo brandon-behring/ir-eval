@@ -4,6 +4,8 @@ ir-eval is designed for CI/CD pipelines. This guide covers GitHub Actions setup,
 
 ## GitHub Actions Workflow
 
+Provide `golden.json` and `results.json` for the saved-results report. The drift step runs a fresh retrieval. Install the adapter registered as `my-system` and restore a baseline for the same golden set before that step.
+
 ```yaml
 name: Retrieval Evaluation
 on:
@@ -21,14 +23,13 @@ jobs:
           python-version: "3.12"
 
       - name: Install
-        run: pip install ir-eval
+        run: pip install git+https://github.com/brandon-behring/ir-eval.git
 
       - name: Run evaluation
         run: |
           ir-eval evaluate results.json \
             --golden golden.json \
             --format markdown \
-            --output run.json \
             > eval_report.md
 
       - name: Check for regression
@@ -66,26 +67,20 @@ MRR=$(ir-eval evaluate results.json --golden golden.json --format json | jq '.me
 ir-eval evaluate results.json --golden golden.json --format markdown
 ```
 
-Produces tables suitable for GitHub PR comments with metric summaries and per-difficulty breakdowns.
+Produces a table of the metrics and a list of the missed queries, suitable for GitHub PR comments.
 
 ## Exit Codes
 
 | Code | Meaning |
 |------|---------|
-| 0 | No CRITICAL drift detected |
-| 1 | CRITICAL drift detected (with `--exit-code`) |
+| 0 | No critical drift with `--exit-code`. Also possible if no queries overlap. |
+| 1 | Critical drift with `--exit-code`, missing adapter or missing baseline |
 
 ## Baseline Management in CI
 
+Use a reviewed run to set the baseline and restore the resulting `.ir-eval/baselines/` directory on each CI run. The files can contain queries and retrieved content, so inspect them first: commit or cache them only if they hold nothing private, because a pull request can read the cache of its base branch. Otherwise fetch them from private storage.
+
 ```bash
-# Set baseline on main branch merges
-ir-eval baseline set run.json --notes "CI baseline $(date +%Y-%m-%d)"
-
-# Store baselines in repo
-git add .ir-eval/baselines/
-git commit -m "Update evaluation baseline"
+ir-eval evaluate results.json --golden golden.json --output run.json
+ir-eval baseline set run.json --notes "reviewed reference"
 ```
-
-:::{tip}
-Store baselines in your repository so drift detection works consistently across CI runs. The `.ir-eval/baselines/` directory contains JSON files that are safe to version control.
-:::

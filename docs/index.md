@@ -20,14 +20,14 @@ Evaluate from pre-computed JSON results — no live adapter required. Determinis
 :link: user-guide/drift-detection
 :link-type: doc
 
-Paired bootstrap tests, Fisher exact, and McNemar's test. 2D severity classification: magnitude × significance.
+Paired permutation tests and McNemar’s test flag regressions by size and statistical significance.
 :::
 
-:::{grid-item-card} 8 Retrieval Metrics
+:::{grid-item-card} Retrieval Metrics
 :link: metrics-reference
 :link-type: doc
 
-MRR, NDCG@k, Hit Rate, Precision@k, MAP, Cohen's Kappa — all with bootstrap confidence intervals.
+MRR, NDCG@k, hit rate, precision@k and MAP. JSON drift reports include bootstrap intervals for changes in MRR and NDCG.
 :::
 
 :::{grid-item-card} CLI + Python API
@@ -40,11 +40,16 @@ Full Typer CLI with 7 commands. Console, Markdown, and JSON reporters for CI int
 
 ## Quick Example
 
-```python
-from ir_eval import GoldenSet, ResultSet, evaluate_from_results
+Follow the installation and clone steps in {doc}`getting-started`, then run this from the repository root.
 
-golden = GoldenSet.from_file("golden.json")
-results = ResultSet.from_file("results.json")
+```python
+from pathlib import Path
+
+from ir_eval import GoldenSet, ResultSet
+from ir_eval.runner import evaluate_from_results
+
+golden = GoldenSet.from_file(Path("tests/fixtures/golden_small.json"))
+results = ResultSet.from_json(Path("examples/sample_results.json"))
 run = evaluate_from_results(golden, results, top_k=10)
 
 print(f"MRR: {run.metrics['mrr']:.3f}")

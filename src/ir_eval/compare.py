@@ -3,7 +3,8 @@
 Produces per-metric deltas and per-query win/loss/tie analysis.
 For statistical significance, see metrics.confidence and drift.detector.
 
-Usage:
+Usage::
+
     from ir_eval.compare import compare_runs
 
     comparison = compare_runs(run_a, run_b)

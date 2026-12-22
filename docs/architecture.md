@@ -41,7 +41,7 @@ src/ir_eval/
 
 **Decision**: Evaluate against human-curated golden sets with known relevant documents.
 
-**Rationale**: Deterministic, reproducible, cheap to run. LLM-as-judge (RAGAS-style) introduces non-determinism, is expensive at scale, and conflates evaluator quality with system quality.
+**Rationale**: Scoring saved document IDs against a fixed golden set is reproducible and requires no model calls.
 
 **Tradeoff**: Requires upfront effort to build golden sets. Worth it for systems where regression detection matters.
 

@@ -129,13 +129,13 @@ def paired_bootstrap_test(
     alpha: float = 0.05,
     seed: int | None = None,
 ) -> HypothesisTestResult:
-    """Paired bootstrap test comparing two systems on the same queries.
+    """Paired permutation test comparing two systems on the same queries.
 
     H0: statistic(A) = statistic(B)
     H1: statistic(A) != statistic(B)
 
-    For each bootstrap sample, resample paired indices and compute
-    the difference in statistics.
+    Randomly swap the system labels within each pair and recompute the
+    difference in statistics to estimate a two-sided p-value.
 
     Args:
         values_a: Per-query metric values from system A.
@@ -213,13 +213,14 @@ def fisher_exact_test(
     Appropriate for small sample sizes (n < 50) where chi-squared is unreliable.
     Tests whether the success rates of two systems differ significantly.
 
-    Contingency table:
+    Contingency table::
+
                 System A    System B
         Pass    pass_a      pass_b
         Fail    fail_a      fail_b
 
-    Uses pure Python implementation of the hypergeometric distribution.
-    Falls back to scipy.stats.fisher_exact if available.
+    Uses scipy.stats.fisher_exact when available and a pure Python
+    implementation of the hypergeometric distribution otherwise.
 
     Args:
         pass_a: Number of successes for system A.

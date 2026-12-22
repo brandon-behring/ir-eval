@@ -21,17 +21,19 @@ class RetrievalAdapter(Protocol):
     """Protocol for retrieval systems to implement.
 
     Example:
-        class MyAdapter:
-            @property
-            def name(self) -> str:
-                return "my-retrieval-system"
+        .. code-block:: python
 
-            def retrieve(self, query: str, top_k: int = 10) -> list[RetrievedItem]:
-                results = my_search(query, limit=top_k)
-                return [
-                    RetrievedItem(id=r.id, rank=i+1, score=r.score)
-                    for i, r in enumerate(results)
-                ]
+            class MyAdapter:
+                @property
+                def name(self) -> str:
+                    return "my-retrieval-system"
+
+                def retrieve(self, query: str, top_k: int = 10) -> list[RetrievedItem]:
+                    results = my_search(query, limit=top_k)
+                    return [
+                        RetrievedItem(id=r.id, rank=i+1, score=r.score)
+                        for i, r in enumerate(results)
+                    ]
     """
 
     @property

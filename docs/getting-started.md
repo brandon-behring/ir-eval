@@ -2,52 +2,58 @@
 
 ## Installation
 
+Use Python 3.11 or newer and Git in a fresh virtual environment. Install from Git while the PyPI release is pending.
+
 ```bash
-pip install ir-eval
+pip install git+https://github.com/brandon-behring/ir-eval.git
 ```
 
-For development:
+For optional SciPy support in Fisher's exact test, use this command instead.
 
 ```bash
-git clone https://github.com/brandon-behring/llm-eval.git
-cd llm-eval
+pip install "ir-eval[scipy] @ git+https://github.com/brandon-behring/ir-eval.git"
+```
+
+The sample files live in the repository. Clone it once, then run the examples from its root.
+
+```bash
+git clone https://github.com/brandon-behring/ir-eval.git
+cd ir-eval
+```
+
+For development, install the editable package with its test dependencies from the repository root.
+
+```bash
 pip install -e ".[dev]"
 ```
 
-Optional: Install scipy for faster Fisher exact tests:
+## Evaluate saved results
+
+The bundled example runs offline. It scores ten queries with an MRR of 0.833 and a hit rate of 100%.
+
+```python
+from pathlib import Path
+
+from ir_eval import GoldenSet, ResultSet
+from ir_eval.runner import evaluate_from_results
+
+golden = GoldenSet.from_file(Path("tests/fixtures/golden_small.json"))
+results = ResultSet.from_json(Path("examples/sample_results.json"))
+run = evaluate_from_results(golden, results, top_k=10)
+
+print(f"MRR: {run.metrics['mrr']:.3f}")
+print(f"Hit Rate@10: {run.metrics['hit_rate']:.1%}")
+```
+
+## Try an adapter
+
+Run an adapter that returns a fixed document for each query.
 
 ```bash
-pip install ir-eval[scipy]
+python examples/quickstart.py
 ```
 
-## Two Evaluation Paths
-
-ir-eval supports two evaluation workflows:
-
-### Path 1: Results-First (Recommended)
-
-Evaluate from pre-computed JSON results. No live retrieval system needed.
-
-```python
-from ir_eval import GoldenSet, ResultSet, evaluate_from_results
-
-golden = GoldenSet.from_file("golden.json")
-results = ResultSet.from_file("results.json")
-run = evaluate_from_results(golden, results, top_k=10)
-```
-
-### Path 2: Adapter-Based (Live)
-
-Evaluate against a running retrieval system via the `RetrievalAdapter` protocol.
-
-```python
-from ir_eval import GoldenSet, run_evaluation
-from my_adapter import MyAdapter
-
-golden = GoldenSet.from_file("golden.json")
-adapter = MyAdapter()
-run = run_evaluation(golden, adapter, top_k=10)
-```
+To connect your retriever, implement the `RetrievalAdapter` protocol in {doc}`user-guide/custom-adapters`.
 
 ## Golden Set Format
 
@@ -76,18 +82,14 @@ A golden set is a JSON file mapping queries to their relevant document IDs:
 ## CLI Quick Start
 
 ```bash
-# Evaluate pre-computed results
-ir-eval evaluate results.json --golden golden.json
-
-# Set a baseline for drift detection
-ir-eval baseline set run.json
-
-# Check for regression
-ir-eval drift golden.json --adapter research-kb --exit-code
-
-# Compare two runs
-ir-eval compare run_a.json run_b.json --format markdown
+ir-eval validate tests/fixtures/golden_small.json
+ir-eval evaluate examples/sample_results.json --golden tests/fixtures/golden_small.json --output run.json
+ir-eval baseline set run.json --notes "sample"
+ir-eval baseline show small-test-set
 ```
+
+The ten queries give an MRR of 0.833 and a hit rate of 100% at k = 10.
+The last two commands save and display a local baseline for `small-test-set`.
 
 ## Next Steps
 

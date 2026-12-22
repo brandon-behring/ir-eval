@@ -47,5 +47,5 @@ ResultSet
     Pre-computed retrieval results in JSON format. The input for results-first evaluation.
 
 Severity
-    2D classification of drift: CRITICAL (>10% drop + significant), WARNING (>5% drop or borderline significance), INFO (small or insignificant changes).
+    2D classification of drift: CRITICAL (>10% drop with p < 0.05), WARNING (>5% drop with p < 0.10), INFO (every other change).
 ```

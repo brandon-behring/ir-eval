@@ -17,8 +17,12 @@ ir-eval baseline set run.json --notes "v1.2 release candidate"
 **Python API:**
 
 ```python
-from ir_eval.drift import BaselineStore
+from pathlib import Path
 
+from ir_eval import EvalRun
+from ir_eval.drift.baseline import BaselineStore
+
+eval_run = EvalRun.from_json(Path("run.json"))
 store = BaselineStore()
 store.set_baseline(eval_run, set_by="ci", notes="v1.2 release")
 ```
@@ -27,26 +31,36 @@ Baselines are stored in `.ir-eval/baselines/` as JSON files, keyed by golden set
 
 ## Detecting Drift
 
-Compare the current system against the baseline:
+The CLI evaluates a registered adapter on the same golden set. Replace `research-kb` with your installed adapter.
 
 ```bash
 # CLI
 ir-eval drift golden.json --adapter research-kb --exit-code
 
-# With confidence intervals
-ir-eval drift golden.json --adapter research-kb --ci --format markdown
+# Include the confidence intervals in JSON
+ir-eval drift golden.json --adapter research-kb --format json
 ```
 
-**Python API:**
+For two saved runs, load the new run from `current.json` and use the Python API.
 
 ```python
-from ir_eval.drift import DriftDetector, BaselineStore
+from pathlib import Path
+
+from ir_eval import EvalRun
+from ir_eval.drift.baseline import BaselineStore
+from ir_eval.drift.detector import DriftDetector
+
+current_run = EvalRun.from_json(Path("current.json"))
 
 store = BaselineStore()
-baseline = store.get_baseline("my-golden-set")
+baseline = store.get_baseline(current_run.golden_set_name)
+if baseline is None:
+    raise ValueError("Set a baseline for this golden set first")
 
 detector = DriftDetector(ci_confidence=0.95, n_bootstrap=10_000)
-results = detector.detect(baseline.eval_run, current_run)
+results = detector.detect(baseline.run, current_run)
+if not results:
+    raise ValueError("The runs have no queries in common")
 
 for r in results:
     print(f"{r.metric_name}: {r.delta:+.3f} ({r.severity})")
@@ -54,18 +68,15 @@ for r in results:
 
 ## Severity Classification
 
-Drift severity is a 2D classification based on magnitude and statistical significance:
+The detector pairs queries by text and measures relative drops from the baseline.
 
-| Magnitude | p < 0.05 | p < 0.10 | p ≥ 0.10 |
-|-----------|----------|----------|----------|
-| > 10% drop | CRITICAL | CRITICAL | WARNING |
-| > 5% drop | WARNING | WARNING | INFO |
-| ≤ 5% drop | INFO | INFO | INFO |
-| Any increase | INFO | INFO | INFO |
+| Relative drop | p < 0.05 | 0.05 ≤ p < 0.10 | p ≥ 0.10 |
+|---------------|----------|------------------|----------|
+| Above 10% | CRITICAL | WARNING | INFO |
+| Above 5% through 10% | WARNING | WARNING | INFO |
+| At most 5% or any increase | INFO | INFO | INFO |
 
-This avoids two failure modes:
-- Flagging tiny but statistically significant changes (noise)
-- Flagging large changes from random variation (insufficient evidence)
+If the p-value is unavailable, only a drop above 10% triggers a warning. A zero baseline gives a relative change of zero.
 
 ## CI/CD Integration
 
@@ -81,12 +92,12 @@ The `ExitCodeAlert` exits with code 1 if any metric has CRITICAL severity.
 
 ## Statistical Tests Used
 
-| Metric Type | Test | Why |
-|------------|------|-----|
-| Hit Rate (binary) | Fisher's exact | Exact for small n (< 100 queries) |
-| Hit Rate (paired) | McNemar's | Tests paired binary outcomes |
-| MRR, NDCG (continuous) | Paired permutation | No distributional assumptions |
-| All metrics | Bootstrap CI | Non-parametric confidence intervals |
+| Metric | Paired test | Bootstrap interval |
+|--------|-------------|--------------------|
+| Hit rate | McNemar's test | None |
+| MRR and NDCG | Randomly swap labels within each query pair | Mean of per-query changes |
+
+The report labels the permutation test `paired_bootstrap`. Fisher's exact test is available separately.
 
 ## Viewing Baselines
 
@@ -94,6 +105,6 @@ The `ExitCodeAlert` exits with code 1 if any metric has CRITICAL severity.
 # Show current baseline
 ir-eval baseline show my-golden-set
 
-# List all baselines
+# Show baseline metadata
 ir-eval history my-golden-set
 ```
