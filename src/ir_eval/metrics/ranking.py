@@ -1,6 +1,7 @@
 """Information retrieval ranking metrics.
 
 Pure Python implementation — no numpy/sklearn dependency.
+Repeated document IDs occupy a rank but only their first occurrence earns credit.
 
 Metrics:
     - reciprocal_rank: 1/rank of first relevant document
@@ -70,7 +71,7 @@ def precision_at_k(retrieved_ids: list[str], relevant_ids: set[str], k: int | No
         k: Cutoff rank (None = use full list).
 
     Returns:
-        Number of relevant docs in top-k / k.
+        Distinct relevant documents divided by the number of results in the top-k.
 
     Example:
         >>> precision_at_k(["a", "b", "c", "d"], {"a", "c"}, k=4)
@@ -79,8 +80,7 @@ def precision_at_k(retrieved_ids: list[str], relevant_ids: set[str], k: int | No
     top_k = retrieved_ids[:k] if k is not None else retrieved_ids
     if not top_k:
         return 0.0
-    relevant_count = sum(1 for doc_id in top_k if doc_id in relevant_ids)
-    return relevant_count / len(top_k)
+    return len(relevant_ids.intersection(top_k)) / len(top_k)
 
 
 def average_precision(retrieved_ids: list[str], relevant_ids: set[str]) -> float:
@@ -104,16 +104,13 @@ def average_precision(retrieved_ids: list[str], relevant_ids: set[str]) -> float
     if not relevant_ids:
         return 0.0
 
-    relevant_count = 0
+    hits: set[str] = set()
     precision_sum = 0.0
 
     for i, doc_id in enumerate(retrieved_ids, start=1):
-        if doc_id in relevant_ids:
-            relevant_count += 1
-            precision_sum += relevant_count / i
-
-    if relevant_count == 0:
-        return 0.0
+        if doc_id in relevant_ids and doc_id not in hits:
+            hits.add(doc_id)
+            precision_sum += len(hits) / i
 
     return precision_sum / len(relevant_ids)
 
@@ -167,18 +164,13 @@ def ndcg_at_k(
     cutoff = k if k is not None else len(retrieved_ids)
     top_k = retrieved_ids[:cutoff]
 
-    # Build actual relevance vector
     if relevance_grades:
-        actual_rels = [float(relevance_grades.get(doc_id, 0)) for doc_id in top_k]
-        # Ideal: sort all relevant grades descending
-        ideal_rels = sorted(
-            [float(relevance_grades.get(doc_id, 0)) for doc_id in relevant_ids],
-            reverse=True,
-        )
+        gains = {doc_id: float(relevance_grades.get(doc_id, 0)) for doc_id in relevant_ids}
     else:
-        # Binary relevance
-        actual_rels = [1.0 if doc_id in relevant_ids else 0.0 for doc_id in top_k]
-        ideal_rels = [1.0] * len(relevant_ids)
+        gains = dict.fromkeys(relevant_ids, 1.0)
+
+    ideal_rels = sorted(gains.values(), reverse=True)
+    actual_rels = [gains.pop(doc_id, 0.0) for doc_id in top_k]
 
     dcg = _dcg(actual_rels, cutoff)
     idcg = _dcg(ideal_rels, cutoff)
